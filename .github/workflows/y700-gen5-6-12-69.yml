@@ -1,0 +1,119 @@
+name: Y700 五代专属构建 - Android 16 (6.12.69)
+
+permissions:
+  contents: write
+  actions: write
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_channel:
+        description: "构建管理器通道"
+        required: false
+        type: choice
+        options:
+          - "正式 (Release)"
+          - "最新 (HEAD)"
+        default: "正式 (Release)"
+      version:
+        description: "内核版本名（默认已填五代 084 原厂版本串）"
+        required: false
+        type: string
+        default: "6.12.69-android16-6-gb133545a642b-ab15507861-4k"
+      build_time:
+        description: "内核构建时间（默认已填五代 084 原厂构建时间）"
+        required: false
+        type: string
+        default: "Wed May 27 17:46:34 UTC 2026"
+      ksu_mode:
+        description: "KernelSU / SUSFS 模式（关闭 = 同时启用 FinaSU + SUSFS）"
+        required: true
+        type: choice
+        options:
+          - "关闭"
+          - "禁用SUSFS"
+          - "禁用KSU"
+        default: "关闭"
+      use_zram:
+        description: "启用 ZRAM 压缩算法"
+        required: true
+        type: boolean
+        default: true
+      use_bbg:
+        description: "启用 BBG 基带保护"
+        required: true
+        type: boolean
+        default: true
+      use_net_enhance:
+        description: "启用网络增强 (BBRv3 + IPSet + Qdisc + CIFS)"
+        required: true
+        type: boolean
+        default: true
+      cve_2026_43499_patch:
+        description: "应用 CVE-2026-43499 rtmutex 安全修复链"
+        required: false
+        type: boolean
+        default: true
+      artifact_upload_mode:
+        description: "构建产物上传模式"
+        required: true
+        type: choice
+        options:
+          - "仅上传 AnyKernel3.zip"
+          - "上传全部"
+        default: "仅上传 AnyKernel3.zip"
+
+jobs:
+  get-ksu-manager:
+    uses: ./.github/workflows/get-manager.yml
+    secrets: inherit
+    with:
+      kernelsu_variant: "FinaSU"
+      build_channel: ${{ inputs.build_channel }}
+      ksu_mode: ${{ inputs.ksu_mode }}
+      use_nomount: false
+      use_zram: ${{ inputs.use_zram }}
+      use_bbg: ${{ inputs.use_bbg }}
+      use_net_enhance: ${{ inputs.use_net_enhance }}
+      use_rekernel: false
+      cve_2026_43499_patch: ${{ inputs.cve_2026_43499_patch }}
+      skip_incompatible: true
+      droidspaces: "off"
+      droidspaces_ntsync: false
+      artifact_upload_mode: ${{ inputs.artifact_upload_mode }}
+      version: ${{ inputs.version }}
+      build_time: ${{ inputs.build_time }}
+
+  build-y700-gen5-6-12-69:
+    name: "Y700Gen5-6.12.69-OfficialManager"
+    needs: get-ksu-manager
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/build.yml
+    secrets: inherit
+    with:
+      android_version: "android16"
+      kernel_version: "6.12"
+      sub_level: "69"
+      display_sub: ""
+      os_patch_level: "2026-03"
+      ksu_variant: "FinaSU"
+      build_channel: ${{ inputs.build_channel }}
+      ksu_commit: ${{ needs.get-ksu-manager.outputs.ksuCommit }}
+      ksu_cert_size: ${{ needs.get-ksu-manager.outputs.managerCertSize }}
+      ksu_cert_hash: ${{ needs.get-ksu-manager.outputs.managerCertHash }}
+      version: ${{ inputs.version }}
+      build_time: ${{ inputs.build_time }}
+      use_zram: ${{ inputs.use_zram }}
+      use_bbg: ${{ inputs.use_bbg }}
+      use_net_enhance: ${{ inputs.use_net_enhance }}
+      use_path_hide: false
+      use_rekernel: false
+      use_nomount: false
+      cve_2026_43499_patch: ${{ inputs.cve_2026_43499_patch }}
+      supp_op: false
+      enable_susfs: ${{ inputs.ksu_mode != '禁用SUSFS' && inputs.ksu_mode != '禁用KSU' }}
+      ksu_mode: ${{ inputs.ksu_mode }}
+      droidspaces: "off"
+      droidspaces_ntsync: false
+      artifact_upload_mode: ${{ inputs.artifact_upload_mode }}
+      skip_incompatible: true
